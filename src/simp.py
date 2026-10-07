@@ -203,9 +203,16 @@ def compliance_and_sensitivity(rho_phys: np.ndarray, w_e: np.ndarray, elem_area:
 
 def oc_update(rho: np.ndarray, dc: np.ndarray, dv: np.ndarray, Vf: float, elem_area: np.ndarray,
               move: float = 0.2, rho_min: float = 1e-3, rho_max: float = 1.0,
-              bisection_tol: float = 1e-6) -> np.ndarray:
+              bisection_tol: float = 1e-6, H: csr_matrix | None = None,
+              Hs: np.ndarray | None = None) -> np.ndarray:
     """Optimality-criteria update with bisection on the volume-constraint
-    Lagrange multiplier lambda (Sigmund, 2001; Andreassen et al., 2011)."""
+    Lagrange multiplier lambda (Sigmund, 2001; Andreassen et al., 2011).
+
+    When a density filter is active, feasibility is evaluated using the same
+    physical density rho_phys = H @ rho / Hs that defines the state,
+    objective, and differentiated volume constraint. Omitting H/Hs retains
+    unfiltered-volume behavior for callers without a filter.
+    """
     l1, l2 = 1e-9, 1e9
     total_area = elem_area.sum()
     target = Vf * total_area
@@ -217,7 +224,8 @@ def oc_update(rho: np.ndarray, dc: np.ndarray, dv: np.ndarray, Vf: float, elem_a
         lower = np.maximum(rho_min, rho - move)
         upper = np.minimum(rho_max, rho + move)
         rho_new = np.clip(cand, lower, upper)
-        if np.sum(rho_new * elem_area) > target:
+        rho_volume = apply_filter(rho_new, H, Hs) if H is not None and Hs is not None else rho_new
+        if np.sum(rho_volume * elem_area) > target:
             l1 = lmid
         else:
             l2 = lmid
@@ -283,7 +291,7 @@ def run_simp(em: ElasticityMesh, params: SimpParams, point_loads, clamped_bounda
         dv = filter_sensitivity(dv_phys, H, Hs)
 
         rho_new = oc_update(rho, dc, dv, params.Vf, elem_area, move=params.move,
-                             rho_min=params.rho_min)
+                             rho_min=params.rho_min, H=H, Hs=Hs)
         change = float(np.max(np.abs(rho_new - rho)))
         vf_actual = float(np.sum(rho_phys * elem_area) / total_area)
 
