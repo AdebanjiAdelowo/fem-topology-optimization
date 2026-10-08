@@ -12,6 +12,15 @@ This is a classical computational-mechanics/optimization project: no machine lea
 physics-informed neural networks, no neural operators, no reduced-order models, and no Bayesian
 methods are used anywhere in this repository (a deliberate scope boundary for this project).
 
+
+## Project overview
+
+Topology optimization asks a practical design question: if only a limited amount of material is available, where should that material be placed to make a structure as stiff as possible? Instead of choosing from a few predefined shapes, the algorithm is allowed to redistribute material throughout the design region.
+
+This project builds the problem from a verified finite-element elasticity solver to sensitivity analysis and SIMP topology optimization. A density filter is used to control mesh-scale patterns, and an optimality-criteria update redistributes material while enforcing the volume constraint.
+
+A later audit found a genuine implementation issue: the optimizer checked the volume constraint using the raw design density even though the mechanics used the filtered physical density. A correction exists, but the full FEniCSx optimization experiments still need to be rerun. Historical optimized designs and performance numbers are therefore provisional.
+
 ## Scientific status at a glance
 
 > **Working status:** this summary reflects the evidence currently in the repository. Items marked pending will be updated after the planned reruns; historical numerical results remain documented below for provenance.
