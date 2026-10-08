@@ -12,6 +12,19 @@ This is a classical computational-mechanics/optimization project: no machine lea
 physics-informed neural networks, no neural operators, no reduced-order models, and no Bayesian
 methods are used anywhere in this repository (a deliberate scope boundary for this project).
 
+## Scientific status at a glance
+
+> **Working status:** this summary reflects the evidence currently in the repository. Items marked pending will be updated after the planned reruns; historical numerical results remain documented below for provenance.
+
+| | |
+|---|---|
+| **Current status** | **QUALIFIED — corrected volume constraint requires full FEniCSx rerun** |
+| **Problem** | Minimum-compliance SIMP topology optimization with a filtered density field |
+| **Methods** | Linear-elasticity FEM, SIMP, density filter, adjoint/self-adjoint sensitivity and OC updates |
+| **Verified so far** | Forward FEM and sensitivity framework; pure NumPy/SciPy audit confirmed the OC feasibility check must use filtered physical density |
+| **Current finding** | A real raw-vs-filtered volume-constraint defect was identified and corrected on an audit branch; historical optimization results are therefore provisional |
+| **Pending update** | Run full FEniCSx tests and regenerate smoke/canonical optimization results with the corrected physical-volume constraint |
+
 ## Overview
 
 The methodological arc is **continuum mechanics -> variational (weak) formulation -> finite-element
