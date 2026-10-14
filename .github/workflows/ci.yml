@@ -28,4 +28,7 @@ jobs:
         run: python -m compileall -q src tests scripts
       - name: Scientific unit tests
         shell: bash -el {0}
-        run: python -m pytest -q tests
+        run: |
+          echo "Python: $(command -v python)"
+          python -c 'import sys; print(sys.executable)'
+          python -m pytest -q tests
