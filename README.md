@@ -1,5 +1,7 @@
 # 2D Linear Elasticity FEM and SIMP Topology Optimization
 
+[![Scientific CI](https://github.com/AdebanjiAdelowo/fem-topology-optimization/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AdebanjiAdelowo/fem-topology-optimization/actions/workflows/ci.yml)
+
 A complete continuum-mechanics-to-design study, in two parts. **Part I** builds and independently
 verifies a 2D linear-elasticity finite-element solver (plane stress/strain, manufactured-solution
 convergence, physical cantilever baseline with exact scaling-law checks). **Part II** builds SIMP
