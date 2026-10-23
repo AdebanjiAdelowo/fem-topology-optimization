@@ -1,5 +1,7 @@
 # 2D Linear Elasticity FEM and SIMP Topology Optimization
 
+[![Scientific CI](https://github.com/AdebanjiAdelowo/fem-topology-optimization/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AdebanjiAdelowo/fem-topology-optimization/actions/workflows/ci.yml)
+
 A complete continuum-mechanics-to-design study, in two parts. **Part I** builds and independently
 verifies a 2D linear-elasticity finite-element solver (plane stress/strain, manufactured-solution
 convergence, physical cantilever baseline with exact scaling-law checks). **Part II** builds SIMP
@@ -11,6 +13,28 @@ volume fraction, penalization exponent, and filter radius.
 This is a classical computational-mechanics/optimization project: no machine learning, no
 physics-informed neural networks, no neural operators, no reduced-order models, and no Bayesian
 methods are used anywhere in this repository (a deliberate scope boundary for this project).
+
+
+## Project overview
+
+Topology optimization asks a practical design question: if only a limited amount of material is available, where should that material be placed to make a structure as stiff as possible? Instead of choosing from a few predefined shapes, the algorithm is allowed to redistribute material throughout the design region.
+
+This project builds the problem from a verified finite-element elasticity solver to sensitivity analysis and SIMP topology optimization. A density filter is used to control mesh-scale patterns, and an optimality-criteria update redistributes material while enforcing the volume constraint.
+
+A later audit found a genuine implementation issue: the optimizer checked the volume constraint using the raw design density even though the mechanics used the filtered physical density. A correction exists, but the full FEniCSx optimization experiments still need to be rerun. Historical optimized designs and performance numbers are therefore provisional.
+
+## Scientific status at a glance
+
+> **Working status:** this summary reflects the evidence currently in the repository. Items marked pending will be updated after the planned reruns; historical numerical results remain documented below for provenance.
+
+| | |
+|---|---|
+| **Current status** | **QUALIFIED — corrected volume constraint requires full FEniCSx rerun** |
+| **Problem** | Minimum-compliance SIMP topology optimization with a filtered density field |
+| **Methods** | Linear-elasticity FEM, SIMP, density filter, adjoint/self-adjoint sensitivity and OC updates |
+| **Verified so far** | Forward FEM and sensitivity framework; pure NumPy/SciPy audit confirmed the OC feasibility check must use filtered physical density |
+| **Current finding** | A real raw-vs-filtered volume-constraint defect was identified and corrected on an audit branch; historical optimization results are therefore provisional |
+| **Pending update** | Run full FEniCSx tests and regenerate smoke/canonical optimization results with the corrected physical-volume constraint |
 
 ## Overview
 
