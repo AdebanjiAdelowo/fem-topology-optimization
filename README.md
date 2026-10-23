@@ -53,7 +53,7 @@ $$\int_\Omega \sigma(u):\varepsilon(v)\,dx = \int_\Omega f\cdot v\,dx + \int_{\G
 The bilinear form $a(u,v) = \int_\Omega \sigma(u):\varepsilon(v)\,dx$ satisfies $a(u,u) = 2 U_{\mathrm{strain}}(u)$,
 twice the physical elastic strain energy -- used below as an independent (Clapeyron's-theorem) cross-check
 on the point-load solves, and, in Part II, as the exact compliance functional. Discretized with
-continuous piecewise-linear (P1) VECTOR Lagrange elements on a structured quadrilateral mesh (the
+continuous piecewise-bilinear (Q1) VECTOR Lagrange elements on a structured quadrilateral mesh (the
 classic SIMP "pixel grid" element convention). A separate piecewise-constant (DG0) scalar space holds
 the density field used in Part II.
 
@@ -84,7 +84,7 @@ system, no hand-derived algebra). Mesh-refinement study, $E=1$, $\nu=0.3$ (`scri
 | 64 | 0.0156 | 3.7935e-04 | 2.000 | 9.7018e-02 | 1.000 |
 
 Clean $O(h^2)$ (L2) and $O(h^1)$ (H1) convergence, exactly matching the standard a priori error
-estimates for P1 elements on an elliptic system (the L2 rate is one order higher than H1 via the
+estimates for first-order (Q1) elements on an elliptic system (the L2 rate is one order higher than H1 via the
 Aubin-Nitsche duality argument -- e.g. Braess, *Finite Elements*, Ch. II). See
 `figures/elasticity_convergence.png`.
 
