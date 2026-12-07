@@ -120,3 +120,31 @@ def test_oc_update_enforces_filtered_physical_volume():
 
     assert abs(physical_vf - Vf) < 1e-5
     assert abs(raw_vf - physical_vf) > 1e-6
+
+
+def test_run_simp_final_design_satisfies_filtered_physical_volume():
+    """End-to-end regression for the audit finding: the design returned by
+    `run_simp` must satisfy the volume constraint on the FILTERED physical
+    density rho_phys = H rho / Hs (the density that defines the state,
+    objective and differentiated constraint), not merely on the raw design
+    variable rho.
+
+    With the pre-fix OC feasibility check on raw rho, the 20x10 / r_min=0.15
+    smoke geometry drifts to a physical volume fraction about 1e-3 away from
+    Vf (row-normalised cone filter is not column-stochastic near
+    boundaries), so this test fails on the old behaviour. The tolerance
+    1e-4 is two orders of magnitude looser than the OC bisection tolerance
+    yet an order of magnitude tighter than the historical drift."""
+    em = build_mesh(20, 10, L=2.0, H=1.0)
+    params = SimpParams(E0=1.0, Emin=1e-9, nu=0.3, p=3.0, Vf=0.4, r_min=0.15, move=0.2)
+    point_loads = [((2.0, 0.5), (0.0, -1.0))]
+    res = run_simp(em, params, point_loads, max_iter=15, change_tol=1e-3)
+
+    elem_area = elemental_area(em)
+    total = elem_area.sum()
+    physical_vf = float(np.sum(res.rho_phys * elem_area) / total)
+    raw_vf = float(np.sum(res.rho * elem_area) / total)
+
+    assert abs(physical_vf - params.Vf) < 1e-4, (physical_vf, raw_vf)
+    # Every iterate after the first OC step is also feasible on rho_phys.
+    assert np.all(np.abs(np.array(res.history["volume_fraction"][1:]) - params.Vf) < 1e-4)
