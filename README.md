@@ -1,5 +1,7 @@
 # 2D Linear Elasticity FEM and SIMP Topology Optimization
 
+[![Scientific CI](https://github.com/AdebanjiAdelowo/fem-topology-optimization/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AdebanjiAdelowo/fem-topology-optimization/actions/workflows/ci.yml)
+
 A complete continuum-mechanics-to-design study, in two parts. **Part I** builds and independently
 verifies a 2D linear-elasticity finite-element solver (plane stress/strain, manufactured-solution
 convergence, physical cantilever baseline with exact scaling-law checks). **Part II** builds SIMP
@@ -11,6 +13,28 @@ volume fraction, penalization exponent, and filter radius.
 This is a classical computational-mechanics/optimization project: no machine learning, no
 physics-informed neural networks, no neural operators, no reduced-order models, and no Bayesian
 methods are used anywhere in this repository (a deliberate scope boundary for this project).
+
+
+## Project overview
+
+Topology optimization asks a practical design question: if only a limited amount of material is available, where should that material be placed to make a structure as stiff as possible? Instead of choosing from a few predefined shapes, the algorithm is allowed to redistribute material throughout the design region.
+
+This project builds the problem from a verified finite-element elasticity solver to sensitivity analysis and SIMP topology optimization. A density filter is used to control mesh-scale patterns, and an optimality-criteria update redistributes material while enforcing the volume constraint.
+
+A later audit found a genuine implementation issue: the optimizer checked the volume constraint using the raw design density even though the mechanics used the filtered physical density. A correction exists, but the full FEniCSx optimization experiments still need to be rerun. Historical optimized designs and performance numbers are therefore provisional.
+
+## Scientific status at a glance
+
+> **Working status:** this summary reflects the evidence currently in the repository. Items marked pending will be updated after the planned reruns; historical numerical results remain documented below for provenance.
+
+| | |
+|---|---|
+| **Current status** | **QUALIFIED — corrected volume constraint requires full FEniCSx rerun** |
+| **Problem** | Minimum-compliance SIMP topology optimization with a filtered density field |
+| **Methods** | Linear-elasticity FEM, SIMP, density filter, adjoint/self-adjoint sensitivity and OC updates |
+| **Verified so far** | Forward FEM and sensitivity framework; pure NumPy/SciPy audit confirmed the OC feasibility check must use filtered physical density |
+| **Current finding** | A real raw-vs-filtered volume-constraint defect was identified and corrected on an audit branch; historical optimization results are therefore provisional |
+| **Pending update** | Run full FEniCSx tests and regenerate smoke/canonical optimization results with the corrected physical-volume constraint |
 
 ## Overview
 
@@ -53,7 +77,7 @@ $$\int_\Omega \sigma(u):\varepsilon(v)\,dx = \int_\Omega f\cdot v\,dx + \int_{\G
 The bilinear form $a(u,v) = \int_\Omega \sigma(u):\varepsilon(v)\,dx$ satisfies $a(u,u) = 2 U_{\mathrm{strain}}(u)$,
 twice the physical elastic strain energy -- used below as an independent (Clapeyron's-theorem) cross-check
 on the point-load solves, and, in Part II, as the exact compliance functional. Discretized with
-continuous piecewise-linear (P1) VECTOR Lagrange elements on a structured quadrilateral mesh (the
+continuous piecewise-bilinear (Q1) VECTOR Lagrange elements on a structured quadrilateral mesh (the
 classic SIMP "pixel grid" element convention). A separate piecewise-constant (DG0) scalar space holds
 the density field used in Part II.
 
@@ -84,7 +108,7 @@ system, no hand-derived algebra). Mesh-refinement study, $E=1$, $\nu=0.3$ (`scri
 | 64 | 0.0156 | 3.7935e-04 | 2.000 | 9.7018e-02 | 1.000 |
 
 Clean $O(h^2)$ (L2) and $O(h^1)$ (H1) convergence, exactly matching the standard a priori error
-estimates for P1 elements on an elliptic system (the L2 rate is one order higher than H1 via the
+estimates for first-order (Q1) elements on an elliptic system (the L2 rate is one order higher than H1 via the
 Aubin-Nitsche duality argument -- e.g. Braess, *Finite Elements*, Ch. II). See
 `figures/elasticity_convergence.png`.
 
