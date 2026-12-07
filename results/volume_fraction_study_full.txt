@@ -1,0 +1,6 @@
+Volume-fraction study: mesh 120x60, p=3.0, r_min=0.04
+
+    Vf  iters   compliance  grayness   vf_phys    vf_raw
+  0.30    200     120.7821    0.1810  0.300000  0.299925
+  0.40    200      85.5242    0.1649  0.400000  0.399847
+  0.50    200      67.5385    0.1470  0.500000  0.499864
