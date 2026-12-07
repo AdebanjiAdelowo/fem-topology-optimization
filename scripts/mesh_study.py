@@ -54,7 +54,7 @@ def main() -> None:
     lines = [f"Mesh-resolution study: Vf={cfg['Vf']}, p={cfg['p']}, "
              f"r_min = {cfg['r_min_per_h']} * h (h = L/nx)", "",
              f"{'nx':>4} {'ny':>4} {'h':>8} {'r_min':>8} {'n_elem':>7} {'iters':>6} "
-             f"{'time(s)':>8} {'compliance':>12} {'grayness':>9}"]
+             f"{'time(s)':>8} {'compliance':>12} {'grayness':>9} {'vf_phys':>9} {'vf_raw':>9}"]
 
     for i, (nx, ny) in enumerate(resolutions):
         h = L / nx
@@ -71,7 +71,7 @@ def main() -> None:
         c_final = res.history["compliance"][-1]
         g = grayness(res.rho_phys)
         lines.append(f"{nx:4d} {ny:4d} {h:8.4f} {r_min:8.4f} {n_elem:7d} {res.n_iter:6d} "
-                      f"{dt:8.2f} {c_final:12.4f} {g:9.4f}")
+                      f"{dt:8.2f} {c_final:12.4f} {g:9.4f} {res.vf_physical:9.6f} {res.vf_raw:9.6f}")
 
         im = plot_density(axes[i], em, res.rho_phys, L, H)
         axes[i].set_title(f"{nx}x{ny} ({n_elem} elem), r_min={r_min:.4f}, compliance={c_final:.2f}")

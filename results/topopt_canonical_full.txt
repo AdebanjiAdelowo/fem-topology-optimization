@@ -1,0 +1,13 @@
+Canonical SIMP cantilever benchmark: mesh 120x60 (7200 elements), L=2.0, H=1.0
+E0=1.0, Emin=1e-09, nu=0.3, p=3.0, Vf=0.4, r_min=0.04, move=0.2
+point load (0,-1) at (2.0, 0.5)
+
+iterations run: 200 (max_iter=200)
+change_tol reached (converged by design-change criterion): False
+final compliance: 85.524194
+initial (uniform-density) compliance: 625.200328
+final volume fraction (last evaluated iterate): 0.400000 (target 0.4)
+final design volume fraction, filtered physical rho_phys (constrained): 0.400000 (target 0.4, |error| = 3.24e-09)
+final design volume fraction, raw design variable rho (not constrained): 0.399847
+final max design change: 0.049703
+grayness (discreteness) metric: 0.164859  (0 = fully 0/1 design, 1 = every element at rho=0.5)

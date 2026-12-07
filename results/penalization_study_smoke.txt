@@ -1,5 +1,5 @@
 Penalization study: mesh 20x10, Vf=0.4, r_min=0.15
 
-     p  iters   compliance  grayness
-   1.0     30      65.2978    0.6526
-   3.0     30     148.2277    0.5451
+     p  iters   compliance  grayness   vf_phys    vf_raw
+   1.0     30      65.1901    0.6531  0.400000  0.400798
+   3.0     30     146.8562    0.5444  0.400000  0.401674
