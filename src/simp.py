@@ -239,6 +239,11 @@ class SimpResult:
     history: dict
     n_iter: int
     converged: bool
+    # Volume fractions of the RETURNED design (after the final OC update):
+    # vf_physical is the constrained quantity (filtered rho_phys); vf_raw is
+    # the unfiltered design variable, reported for diagnosis only.
+    vf_physical: float = float("nan")
+    vf_raw: float = float("nan")
 
 
 def compliance_only(em: ElasticityMesh, rho: np.ndarray, params: SimpParams, point_loads,
@@ -308,7 +313,9 @@ def run_simp(em: ElasticityMesh, params: SimpParams, point_loads, clamped_bounda
 
     rho_phys_final = apply_filter(rho, H, Hs)
     return SimpResult(rho=rho, rho_phys=rho_phys_final, history=history, n_iter=it,
-                       converged=converged)
+                       converged=converged,
+                       vf_physical=float(np.sum(rho_phys_final * elem_area) / total_area),
+                       vf_raw=float(np.sum(rho * elem_area) / total_area))
 
 
 def grayness(rho_phys: np.ndarray) -> float:
