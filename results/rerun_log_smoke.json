@@ -63,10 +63,10 @@
     {
       "script": "mesh_study.py",
       "command": "python scripts/mesh_study.py --config configs/smoke.yaml",
-      "commit": "c115510e6cdc18627da482a24b410d69d8b48d1b",
+      "commit": "e1072c46bb087a989a02cb8f4f11eac968b414d8",
       "code_tree_clean": true,
-      "started": "2026-12-07T05:25:04+01:00",
-      "runtime_s": 2.27,
+      "started": "2026-12-12T18:38:54+01:00",
+      "runtime_s": 3.02,
       "exit_code": 0,
       "stderr_tail": ""
     }
