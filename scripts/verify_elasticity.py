@@ -1,9 +1,9 @@
 """Verify the linear-elasticity solver against a manufactured solution and
 perform a mesh-refinement convergence study.
 
-P1 vector elements on a smooth elasticity problem are expected to give
+Q1 vector elements on a smooth elasticity problem are expected to give
 ||u-u_h||_{L2} = O(h^2) and ||u-u_h||_{H1} = O(h) (standard elliptic-system
-FEM a priori estimates for P1 elements, e.g. Braess, "Finite Elements",
+FEM a priori estimates for Q1 elements, e.g. Braess, "Finite Elements",
 Ch. II; the L2 rate is one order higher than H1 via the Aubin-Nitsche
 duality argument, exactly as in the companion `darcy-inverse-problem`
 project's forward-solver verification).
