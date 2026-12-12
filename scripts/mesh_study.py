@@ -1,11 +1,10 @@
 """Mesh-resolution study: run the canonical cantilever SIMP benchmark at
-several mesh resolutions, holding the PHYSICAL filter radius r_min fixed in
-absolute length units (r_min = r_min_per_h * h, h the element size) so mesh
-independence of the optimized topology can be honestly assessed --
-otherwise refining the mesh while holding r_min in element-count units
-would trivially change the physical filter length and confound the
-resolution effect with a filter effect (a common pitfall, see Sigmund &
-Petersson 1998; Bourdin 2001).
+several mesh resolutions with the filter radius fixed in ELEMENT units
+(r_min = r_min_per_h * h, h the element size). The physical filter length
+therefore shrinks as the mesh is refined, so this study varies resolution
+and minimum length scale together. It is NOT a fixed-length-scale
+mesh-independence test, which would hold r_min constant in absolute units
+(Sigmund & Petersson 1998; Bourdin 2001).
 
 Reports compliance, iteration count, wall-clock runtime, and grayness at
 each resolution, and saves a density-field figure per resolution so mesh
@@ -79,7 +78,7 @@ def main() -> None:
         axes[i].set_ylabel("y")
 
     axes[-1].set_xlabel("x")
-    fig.suptitle("Mesh-resolution study (r_min held fixed in absolute length units)")
+    fig.suptitle(f"Mesh-resolution study (r_min = {cfg['r_min_per_h']:g}h, shrinks with refinement)")
     fig.tight_layout()
     FIG_DIR.mkdir(exist_ok=True)
     fig.savefig(FIG_DIR / f"mesh_study_{config_tag}.png", dpi=150)
