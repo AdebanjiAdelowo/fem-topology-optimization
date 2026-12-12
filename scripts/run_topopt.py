@@ -96,7 +96,10 @@ def main() -> None:
         f"change_tol reached (converged by design-change criterion): {res.converged}",
         f"final compliance: {res.history['compliance'][-1]:.6f}",
         f"initial (uniform-density) compliance: {res.history['compliance'][0]:.6f}",
-        f"final volume fraction: {res.history['volume_fraction'][-1]:.6f} (target {params.Vf})",
+        f"final volume fraction (last evaluated iterate): {res.history['volume_fraction'][-1]:.6f} (target {params.Vf})",
+        f"final design volume fraction, filtered physical rho_phys (constrained): "
+        f"{res.vf_physical:.6f} (target {params.Vf}, |error| = {abs(res.vf_physical - params.Vf):.2e})",
+        f"final design volume fraction, raw design variable rho (not constrained): {res.vf_raw:.6f}",
         f"final max design change: {res.history['max_change'][-1]:.6f}",
         f"grayness (discreteness) metric: {grayness(res.rho_phys):.6f}  "
         "(0 = fully 0/1 design, 1 = every element at rho=0.5)",
@@ -104,6 +107,10 @@ def main() -> None:
     RESULTS_DIR.mkdir(exist_ok=True)
     (RESULTS_DIR / f"topopt_canonical_{config_tag}.txt").write_text("\n".join(lines) + "\n")
     np.save(RESULTS_DIR / f"topopt_canonical_rho_phys_{config_tag}.npy", res.rho_phys)
+    np.savez(RESULTS_DIR / f"topopt_canonical_history_{config_tag}.npz",
+             compliance=np.array(res.history["compliance"]),
+             volume_fraction=np.array(res.history["volume_fraction"]),
+             max_change=np.array(res.history["max_change"]), rho=res.rho)
     for line in lines:
         print(line)
     print(f"\nWrote figures/topopt_canonical_density_{config_tag}.png, "

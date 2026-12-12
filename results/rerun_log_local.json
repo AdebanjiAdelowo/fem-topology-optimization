@@ -1,0 +1,87 @@
+{
+  "runs": [
+    {
+      "script": "run_topopt.py",
+      "command": "python scripts/run_topopt.py --config configs/local.yaml",
+      "commit": "c115510e6cdc18627da482a24b410d69d8b48d1b",
+      "code_tree_clean": true,
+      "started": "2026-12-07T05:25:15+01:00",
+      "runtime_s": 5.58,
+      "exit_code": 0,
+      "stderr_tail": ""
+    },
+    {
+      "script": "postprocess_stress.py",
+      "command": "python scripts/postprocess_stress.py --config configs/local.yaml",
+      "commit": "c115510e6cdc18627da482a24b410d69d8b48d1b",
+      "code_tree_clean": true,
+      "started": "2026-12-07T05:25:21+01:00",
+      "runtime_s": 1.53,
+      "exit_code": 0,
+      "stderr_tail": ""
+    },
+    {
+      "script": "verify_sensitivity.py",
+      "command": "python scripts/verify_sensitivity.py --config configs/local.yaml",
+      "commit": "c115510e6cdc18627da482a24b410d69d8b48d1b",
+      "code_tree_clean": true,
+      "started": "2026-12-07T05:25:22+01:00",
+      "runtime_s": 1.38,
+      "exit_code": 0,
+      "stderr_tail": ""
+    },
+    {
+      "script": "volume_fraction_study.py",
+      "command": "python scripts/volume_fraction_study.py --config configs/local.yaml",
+      "commit": "c115510e6cdc18627da482a24b410d69d8b48d1b",
+      "code_tree_clean": true,
+      "started": "2026-12-07T05:25:24+01:00",
+      "runtime_s": 13.74,
+      "exit_code": 0,
+      "stderr_tail": ""
+    },
+    {
+      "script": "penalization_study.py",
+      "command": "python scripts/penalization_study.py --config configs/local.yaml",
+      "commit": "c115510e6cdc18627da482a24b410d69d8b48d1b",
+      "code_tree_clean": true,
+      "started": "2026-12-07T05:25:38+01:00",
+      "runtime_s": 13.6,
+      "exit_code": 0,
+      "stderr_tail": ""
+    },
+    {
+      "script": "filter_radius_study.py",
+      "command": "python scripts/filter_radius_study.py --config configs/local.yaml",
+      "commit": "c115510e6cdc18627da482a24b410d69d8b48d1b",
+      "code_tree_clean": true,
+      "started": "2026-12-07T05:25:51+01:00",
+      "runtime_s": 13.63,
+      "exit_code": 0,
+      "stderr_tail": ""
+    },
+    {
+      "script": "mesh_study.py",
+      "command": "python scripts/mesh_study.py --config configs/local.yaml",
+      "commit": "e1072c46bb087a989a02cb8f4f11eac968b414d8",
+      "code_tree_clean": true,
+      "started": "2026-12-12T18:38:58+01:00",
+      "runtime_s": 13.89,
+      "exit_code": 0,
+      "stderr_tail": ""
+    }
+  ],
+  "environment": {
+    "python": "3.12.12",
+    "executable": "/Users/adebanjiadelowo/Developer/fem-topology-optimization/.conda-env/bin/python",
+    "dolfinx": "0.10.0",
+    "petsc4py": "3.24.3",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1",
+    "platform": "macOS-26.7.3-arm64-arm-64bit",
+    "machine": "arm64",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "lockfile": "conda-osx-arm64.lock"
+  }
+}

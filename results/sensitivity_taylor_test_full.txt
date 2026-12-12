@@ -1,0 +1,9 @@
+Sensitivity Taylor-remainder test: mesh 10x5, p=3.0, Vf=0.4, r_min=0.1, n_elements=50
+c(rho0) = 5.09352591e+02, grad.d = -7.97810478e+02
+
+         t        remainder   observed order
+   1.0e-01     6.718294e+00               --
+   1.0e-02     1.964761e-02            2.534
+   1.0e-03     1.430496e-04            2.138
+   1.0e-04     1.376639e-06            2.017
+   1.0e-05     1.361463e-08            2.005

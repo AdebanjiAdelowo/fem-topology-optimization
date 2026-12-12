@@ -45,7 +45,7 @@ def main() -> None:
 
     lines = [f"Volume-fraction study: mesh {cfg['nx']}x{cfg['ny']}, p={cfg['p']}, "
              f"r_min={cfg['r_min']}", "",
-             f"{'Vf':>6} {'iters':>6} {'compliance':>12} {'grayness':>9}"]
+             f"{'Vf':>6} {'iters':>6} {'compliance':>12} {'grayness':>9} {'vf_phys':>9} {'vf_raw':>9}"]
 
     for i, vf in enumerate(vfs):
         em = build_mesh(cfg["nx"], cfg["ny"], L=L, H=H)
@@ -53,7 +53,7 @@ def main() -> None:
         res = run_simp(em, params, point_loads, max_iter=cfg["max_iter"], change_tol=cfg["change_tol"])
         c_final = res.history["compliance"][-1]
         g = grayness(res.rho_phys)
-        lines.append(f"{vf:6.2f} {res.n_iter:6d} {c_final:12.4f} {g:9.4f}")
+        lines.append(f"{vf:6.2f} {res.n_iter:6d} {c_final:12.4f} {g:9.4f} {res.vf_physical:9.6f} {res.vf_raw:9.6f}")
 
         im = plot_density(axes[i], em, res.rho_phys, L, H)
         axes[i].set_title(f"Vf={vf}, compliance={c_final:.2f}")

@@ -4,8 +4,10 @@ point load (0,-1) at (2.0, 0.5)
 
 iterations run: 30 (max_iter=30)
 change_tol reached (converged by design-change criterion): False
-final compliance: 148.227690
+final compliance: 146.856161
 initial (uniform-density) compliance: 603.163991
-final volume fraction: 0.398272 (target 0.4)
-final max design change: 0.020281
-grayness (discreteness) metric: 0.545094  (0 = fully 0/1 design, 1 = every element at rho=0.5)
+final volume fraction (last evaluated iterate): 0.400000 (target 0.4)
+final design volume fraction, filtered physical rho_phys (constrained): 0.400000 (target 0.4, |error| = 5.19e-08)
+final design volume fraction, raw design variable rho (not constrained): 0.401674
+final max design change: 0.020214
+grayness (discreteness) metric: 0.544385  (0 = fully 0/1 design, 1 = every element at rho=0.5)

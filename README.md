@@ -1,5 +1,7 @@
 # 2D Linear Elasticity FEM and SIMP Topology Optimization
 
+[![Scientific CI](https://github.com/AdebanjiAdelowo/fem-topology-optimization/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AdebanjiAdelowo/fem-topology-optimization/actions/workflows/ci.yml)
+
 A complete continuum-mechanics-to-design study, in two parts. **Part I** builds and independently
 verifies a 2D linear-elasticity finite-element solver (plane stress/strain, manufactured-solution
 convergence, physical cantilever baseline with exact scaling-law checks). **Part II** builds SIMP
@@ -11,6 +13,27 @@ volume fraction, penalization exponent, and filter radius.
 This is a classical computational-mechanics/optimization project: no machine learning, no
 physics-informed neural networks, no neural operators, no reduced-order models, and no Bayesian
 methods are used anywhere in this repository (a deliberate scope boundary for this project).
+
+
+## Project overview
+
+Topology optimization asks a practical design question: if only a limited amount of material is available, where should that material be placed to make a structure as stiff as possible? Instead of choosing from a few predefined shapes, the algorithm is allowed to redistribute material throughout the design region.
+
+This project builds the problem from a verified finite-element elasticity solver to sensitivity analysis and SIMP topology optimization. A density filter is used to control mesh-scale patterns, and an optimality-criteria update redistributes material while enforcing the volume constraint.
+
+An audit found a genuine implementation issue: the optimizer checked the volume constraint using the raw design density even though the mechanics used the filtered physical density. The optimality-criteria feasibility check and the bisection on the Lagrange multiplier now both use the filtered physical density, and all optimization results reported below were regenerated with the corrected constraint. The comparison with the earlier results is documented in [`docs/filtered_volume_rerun_evidence.md`](docs/filtered_volume_rerun_evidence.md).
+
+## Scientific status at a glance
+
+| | |
+|---|---|
+| **Problem** | Minimum-compliance SIMP topology optimization with a filtered density field |
+| **Methods** | Linear-elasticity FEM, SIMP, density filter, adjoint/self-adjoint sensitivity and OC updates |
+| **Verified** | Forward FEM (manufactured solution); compliance sensitivity (Taylor remainder, observed order 2.000); filtered-volume constraint enforced in the OC update, with a regression test that fails on the uncorrected code (20 of 20 tests pass) |
+| **Regenerated** | Canonical benchmark and mesh, volume-fraction, penalization and filter-radius studies for `configs/smoke.yaml`, `configs/local.yaml` and `configs/full.yaml`, in FEniCSx (dolfinx 0.10.0) |
+| **Constraint check** | Every regenerated design meets the volume constraint on the filtered physical density to within $2.1\times10^{-7}$ |
+| **Effect of the correction** | Same topologies; local compliance changes between $-0.9\%$ and $+0.2\%$, each matching the sign of the earlier filtered-volume drift |
+| **Open limitations** | No run meets the $10^{-3}$ design-change tolerance before `max_iter` (OC limit cycle); no quantitative mesh convergence; von Mises stress is post-processing only, not a stress constraint |
 
 ## Overview
 
@@ -53,7 +76,7 @@ $$\int_\Omega \sigma(u):\varepsilon(v)\,dx = \int_\Omega f\cdot v\,dx + \int_{\G
 The bilinear form $a(u,v) = \int_\Omega \sigma(u):\varepsilon(v)\,dx$ satisfies $a(u,u) = 2 U_{\mathrm{strain}}(u)$,
 twice the physical elastic strain energy -- used below as an independent (Clapeyron's-theorem) cross-check
 on the point-load solves, and, in Part II, as the exact compliance functional. Discretized with
-continuous piecewise-linear (P1) VECTOR Lagrange elements on a structured quadrilateral mesh (the
+continuous piecewise-bilinear (Q1) VECTOR Lagrange elements on a structured quadrilateral mesh (the
 classic SIMP "pixel grid" element convention). A separate piecewise-constant (DG0) scalar space holds
 the density field used in Part II.
 
@@ -84,7 +107,7 @@ system, no hand-derived algebra). Mesh-refinement study, $E=1$, $\nu=0.3$ (`scri
 | 64 | 0.0156 | 3.7935e-04 | 2.000 | 9.7018e-02 | 1.000 |
 
 Clean $O(h^2)$ (L2) and $O(h^1)$ (H1) convergence, exactly matching the standard a priori error
-estimates for P1 elements on an elliptic system (the L2 rate is one order higher than H1 via the
+estimates for first-order (Q1) elements on an elliptic system (the L2 rate is one order higher than H1 via the
 Aubin-Nitsche duality argument -- e.g. Braess, *Finite Elements*, Ch. II). See
 `figures/elasticity_convergence.png`.
 
@@ -221,10 +244,12 @@ point load $(0,-1)$ at $(L,H/2)$), so the optimized structure can be read direct
 baseline. Mesh $60\times30$ (1800 elements), $E_0=1$, $E_{\min}=10^{-9}$, $\nu=0.3$, $p=3$, $V_f=0.4$,
 $r_{\min}=0.08$ (`scripts/run_topopt.py`, `configs/local.yaml`):
 
-- Final compliance $=101.391807$, down from $617.855262$ for the uniform-density ($\rho\equiv V_f$)
+- Final compliance $=101.480087$, down from $617.855262$ for the uniform-density ($\rho\equiv V_f$)
   starting point.
-- Final volume fraction $=0.400263$ (target $0.4$).
-- Grayness (discreteness) metric $M_{nd}=\text{mean}(4\rho(1-\rho))=0.317090$ (0 = fully 0/1 design; see
+- Final volume fraction of the filtered physical density $\rho^{\text{phys}}$ (the constrained
+  quantity) $=0.400000$ (target $0.4$, absolute error $5.6\times10^{-9}$); the raw design variable
+  $\rho$ has volume fraction $0.399736$, which is not constrained and need not equal $V_f$.
+- Grayness (discreteness) metric $M_{nd}=\text{mean}(4\rho(1-\rho))=0.317056$ (0 = fully 0/1 design; see
   Discreteness note below).
 - Ran the full 150 iterations without the max-design-change criterion dropping below the $10^{-3}$
   tolerance (see Convergence-criterion note below); the compliance history plateaus by roughly
@@ -248,11 +273,10 @@ the physical density after 150 iterations. The plot title reports `converged=Fal
 max-change criterion was not met; see the note below.*
 
 **Convergence-criterion note.** The compliance objective converges quickly (essentially flat after
-~20 iterations) and the volume fraction stays within $4.1\times10^{-4}$ of the target throughout (largest
-deviation 0.400409 at iteration 15; recomputed by replaying this deterministic run, which reproduces the
-saved final density exactly, since the per-iteration history is not saved), but the
-max-elementwise-design-change criterion does not decrease monotonically: it falls to $\approx0.01$
-around iteration 90-100 and then rises again to $\approx0.015$-$0.03$ before the run ends at
+~30 iterations) and the filtered volume fraction stays within $1.7\times10^{-7}$ of the target at every
+iteration (the full history is saved in `results/topopt_canonical_history_local.npz`), but the
+max-elementwise-design-change criterion does not decrease monotonically: it reaches its minimum
+$0.0095$ at iteration 94 and then rises again to $\approx0.012$-$0.026$ before the run ends at
 `max_iter`. This is a documented, known behavior of OC-based SIMP optimization -- a small number of
 elements near the 0/1 bounds and filter-transition zones can oscillate ("limit-cycle") between
 iterations even once the objective has effectively converged. It is reported honestly here rather than
@@ -265,31 +289,48 @@ the run terminates, as the history figure shows directly.
 </p>
 
 *Optimization history of the canonical run above (`configs/local.yaml`). Compliance falls from 617.9
-to a plateau near 101.4 by about iteration 20; the volume fraction stays within $4.1\times10^{-4}$ of
-the 0.4 target; the max design change stalls between $10^{-2}$ and $3\times10^{-2}$, above the
+to a plateau near 101.5 (within 1% of its final value from iteration 30); the filtered volume fraction
+stays within $1.7\times10^{-7}$ of the 0.4 target at every iteration; the max design change stalls between $10^{-2}$ and $3\times10^{-2}$, above the
 $10^{-3}$ tolerance (dashed).*
 
 ## Mesh-resolution study
 
-The physical filter radius $r_{\min}$ is held fixed in *absolute length units* ($r_{\min}=3h$, $h=L/n_x$)
-across resolutions -- refining the mesh while holding $r_{\min}$ fixed in element-count units would
-silently change the physical minimum-feature length and confound the resolution effect with a filter
-effect (Sigmund & Petersson, 1998; Bourdin, 2001). $V_f=0.4$, $p=3$ (`scripts/mesh_study.py`):
+The filter radius is fixed in *element units* ($r_{\min}=3h$, $h=L/n_x$), so the physical filter length
+shrinks as the mesh is refined. The study therefore varies resolution and minimum length scale together;
+it is not a fixed-length-scale mesh-independence test, which would hold $r_{\min}$ constant in absolute
+units (Sigmund & Petersson, 1998; Bourdin, 2001). $V_f=0.4$, $p=3$ (`scripts/mesh_study.py`):
 
 | $n_x\times n_y$ | $h$ | $r_{\min}$ | elements | iterations | time (s) | compliance | grayness |
 |---|---|---|---|---|---|---|---|
-| $30\times15$ | 0.0667 | 0.2000 | 450 | 150 | 3.7 | 175.4809 | 0.6349 |
-| $60\times30$ | 0.0333 | 0.1000 | 1800 | 150 | 5.0 | 109.9431 | 0.3816 |
-| $90\times45$ | 0.0222 | 0.0667 | 4050 | 150 | 7.5 | 94.3880 | 0.2601 |
+| $30\times15$ | 0.0667 | 0.2000 | 450 | 150 | 2.6 | 173.8899 | 0.6344 |
+| $60\times30$ | 0.0333 | 0.1000 | 1800 | 150 | 3.5 | 110.1247 | 0.3818 |
+| $90\times45$ | 0.0222 | 0.0667 | 4050 | 150 | 6.3 | 94.4643 | 0.2601 |
 
 **Honest mesh-dependence finding**: the $30\times15$ mesh is under-resolved relative to its own (large,
 $r_{\min}=0.2\approx H/5$) filter length and produces a qualitatively different, diffuse blob-like
 design (`figures/mesh_study_local.png`, top panel) rather than a resolved truss. The $60\times30$ and
 $90\times45$ meshes produce the *same qualitative* two-bay diagonal-truss topology, but compliance is
-still decreasing (109.94 -> 94.39, about 14%) and grayness still falling between them -- the design is
-**qualitatively mesh-independent but not quantitatively mesh-converged** at these resolutions. This is
-reported as a limitation, not glossed over: a rigorous mesh-convergence claim would require pushing to
-substantially finer meshes than were run here (see Limitations).
+still decreasing (110.12 -> 94.46, about 14%) and grayness still falling between them. The topology is
+qualitatively stable across these two meshes, but the compliance values are not mesh-converged, and part
+of the change comes from the smaller filter radius rather than from resolution (see Limitations).
+
+The same study with `configs/full.yaml` (200 iterations, `results/mesh_study_full.txt`) extends to
+$150\times75$: compliance 173.7374, 110.0457, 94.4189, 88.4212 and 85.3608 for $n_x=30,60,90,120,150$.
+The decrease between successive meshes shrinks from about 14% ($60\to90$) to 6% ($90\to120$) and 3.5%
+($120\to150$), and grayness falls from 0.2600 ($n_x=90$) to 0.1616 ($n_x=150$).
+
+Saved runs that share the same absolute $r_{\min}$ on different meshes separate the two effects:
+
+| $r_{\min}$ | coarser mesh: compliance | finer mesh: compliance | difference |
+|---|---|---|---|
+| 0.08 | $60\times30$: 101.4801 | $120\times60$: 101.2102 | $-0.3\%$ |
+| 0.04 | $60\times30$: 84.5244 | $120\times60$: 85.5242 | $+1.2\%$ |
+| 0.04 | $120\times60$: 85.5242 | $150\times75$: 85.3608 | $-0.2\%$ |
+
+At fixed $r_{\min}$ the compliance changes by at most 1.2%, so most of the decrease in the mesh study
+is attributable to the shrinking filter radius. These pairs are limited evidence: the $60\times30$ runs
+use 150 iterations and the others 200, and none meets the design-change tolerance. They do not replace a
+dedicated fixed-$r_{\min}$ refinement study.
 
 ## Volume-fraction study
 
@@ -297,9 +338,9 @@ Mesh $60\times30$, $p=3$, $r_{\min}=0.08$ (`scripts/volume_fraction_study.py`):
 
 | $V_f$ | iterations | compliance | grayness |
 |---|---|---|---|
-| 0.30 | 150 | 164.7728 | 0.3513 |
-| 0.40 | 150 | 101.3918 | 0.3171 |
-| 0.50 | 150 | 74.6319 | 0.2821 |
+| 0.30 | 150 | 164.7103 | 0.3513 |
+| 0.40 | 150 | 101.4801 | 0.3171 |
+| 0.50 | 150 | 74.7011 | 0.2821 |
 
 Compliance decreases monotonically with more available material, as expected. See
 `figures/volume_fraction_study_local.png`: lower $V_f$ forces thinner, more sparsely braced members.
@@ -310,9 +351,9 @@ Mesh $60\times30$, $V_f=0.4$, $r_{\min}=0.08$ (`scripts/penalization_study.py`):
 
 | $p$ | iterations | compliance | grayness |
 |---|---|---|---|
-| 1.0 | 150 | 65.3023 | 0.5999 |
-| 2.0 | 150 | 88.0593 | 0.3207 |
-| 3.0 | 150 | 101.3918 | 0.3171 |
+| 1.0 | 150 | 65.3714 | 0.5998 |
+| 2.0 | 150 | 88.1688 | 0.3210 |
+| 3.0 | 150 | 101.4801 | 0.3171 |
 
 $p=1$ (no penalization, a linear rule-of-mixtures interpolation) achieves the lowest *reported*
 compliance but at grayness $\approx0.60$ -- `figures/penalization_study_local.png` shows this is because the
@@ -337,9 +378,9 @@ Mesh $60\times30$, $V_f=0.4$, $p=3$ (`scripts/filter_radius_study.py`):
 
 | $r_{\min}$ | iterations | compliance | grayness |
 |---|---|---|---|
-| 0.04 | 150 | 84.5195 | 0.1377 |
-| 0.08 | 150 | 101.3918 | 0.3171 |
-| 0.16 | 150 | 150.1396 | 0.5603 |
+| 0.04 | 150 | 84.5244 | 0.1377 |
+| 0.08 | 150 | 101.4801 | 0.3171 |
+| 0.16 | 150 | 149.7213 | 0.5601 |
 
 Larger $r_{\min}$ enforces a larger effective minimum member width, at the cost of both higher
 compliance (less design freedom) and higher grayness (more blending across the wider filter kernel);
@@ -356,11 +397,11 @@ design purely as a post-hoc diagnostic:
 
 $$\sigma_{vm} = \sqrt{\sigma_{xx}^2 - \sigma_{xx}\sigma_{yy} + \sigma_{yy}^2 + 3\sigma_{xy}^2}\quad\text{(plane-stress form)}.$$
 
-- Max von Mises stress on solid material ($\rho^{\text{phys}}\ge0.5$): $43.808072$.
+- Max von Mises stress on solid material ($\rho^{\text{phys}}\ge0.5$): $43.817764$.
 - Max von Mises stress everywhere, including near-void elements, reported only for completeness and
   **not physically meaningful** (the $E_{\min}$-scaled "material" in near-void regions is a numerical
   regularization device, not a real material, so stress evaluated there is not interpretable):
-  $129.119153$.
+  $127.937920$.
 
 <p align="center">
   <img src="figures/topopt_stress_postprocess_local.png" width="520"
@@ -398,18 +439,18 @@ recognizable structural form).
 All studies above were run on a single core with a direct (MUMPS) LU solve per elasticity state solve
 (no warm-starting between SIMP iterations, no multigrid or matrix-free acceleration). On the
 $60\times30$ mesh (1800 elements, 3782 displacement DOFs), one iteration (state solve + sensitivity
-assembly + filter + OC update) takes $\approx0.033$ s; a 150-iteration run takes $\approx5$ s. On the
-finest mesh tested ($150\times75$, 11250 elements, timed separately, not part of the saved study
-outputs), one iteration takes $\approx0.25$ s. Runtime scales roughly linearly with element count over
-this range, consistent with the direct-solver cost being dominated by matrix assembly rather than the
-$O(n^{1.5})$-ish factorization cost at these small-to-moderate problem sizes.
+assembly + filter + OC update) takes $\approx0.022$ s, and on the finest mesh ($150\times75$, 11250
+elements) $\approx0.11$ s. Both are averages over the 200-iteration runs in
+`results/mesh_study_full.txt` (4.4 s and 21.0 s in total). Runtime grows slightly less than linearly with
+element count over this range: 6.25 times the elements take about 4.7 times as long. Timings are
+wall-clock on one machine and vary between runs.
 
 ## Limitations
 
-- **Mesh convergence is not established, only qualitative mesh-independence.** The mesh study above
-  shows the same qualitative topology at $60\times30$ and $90\times45$ but a still-decreasing
-  compliance (14% between the two); no resolution tested here is demonstrated to be asymptotically
-  mesh-converged.
+- **Mesh convergence is not established.** The mesh study uses $r_{\min}=3h$, so resolution and filter
+  length change together. The same qualitative topology appears from $60\times30$ to $150\times75$, but
+  compliance still falls by 3.5% between the two finest meshes. The fixed-$r_{\min}$ comparisons above
+  are encouraging but limited, and no dedicated fixed-length-scale refinement study was run.
 - **The design-change convergence criterion does not monotonically decrease** in the canonical
   benchmark (see the Convergence-criterion note above) -- a known OC-method limit-cycle behavior, not
   independently resolved by e.g. a Method-of-Moving-Asymptotes optimizer in this project.
@@ -442,7 +483,7 @@ both the state solver and the optimization loop is directly tested
 conda env create -f environment.yml    # once
 conda activate fenicsx
 
-python -m pytest tests/ -v                              # 18 tests, seconds
+python -m pytest tests/ -v                              # 20 tests, seconds
 
 python scripts/verify_elasticity.py                      # Part I: MMS convergence
 python examples/cantilever_baseline.py                    # Part I: physical baseline
@@ -487,6 +528,18 @@ results/, figures/                 saved raw results and figures, all script-gen
 conda env create -f environment.yml
 conda activate fenicsx
 ```
+
+For an exact, pinned osx-arm64 environment (the one used for every result in this repository), use the
+explicit lockfile instead:
+
+```
+conda create -p ./.conda-env --file conda-osx-arm64.lock
+conda activate ./.conda-env
+```
+
+`scripts/rerun_all.py --config configs/<smoke|local|full>.yaml` reruns every optimization script for a
+configuration and records each run's command, git commit, environment and runtime in
+`results/rerun_log_<config>.json`.
 
 Requires `dolfinx` 0.10 / PETSc (conda-forge; no pip wheels for macOS/arm64). Uses only
 `dolfinx.mesh.create_rectangle` (no external mesh generator needed).

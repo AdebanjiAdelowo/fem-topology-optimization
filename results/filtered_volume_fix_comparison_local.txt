@@ -1,0 +1,13 @@
+Filtered-volume fix comparison (local, 60x30, target Vf=0.4)
+
+                                       pre-fix   corrected
+iterations                                 150         150
+final compliance                    101.391807  101.480087
+final design vf, filtered rho_phys    0.400264    0.400000
+final design vf, raw rho              0.400000    0.399736
+max |vf_phys - Vf| over iters>=2      4.09e-04    1.68e-07
+final max design change               0.015361    0.016191
+grayness                              0.317090    0.317056
+
+relative compliance change (corrected - pre-fix)/pre-fix: +0.0871%
+design difference: max |drho_phys| = 0.0054, mean |drho_phys| = 0.0004, 0.5-threshold solid/void disagreement = 0.11% of elements

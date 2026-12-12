@@ -2,8 +2,8 @@ import numpy as np
 
 from src.elasticity import build_mesh
 from src.simp import (
-    SimpParams, build_filter, apply_filter, elemental_area, compliance_only,
-    compliance_gradient, run_simp, grayness,
+    SimpParams, build_filter, apply_filter, filter_sensitivity, elemental_area, compliance_only,
+    compliance_gradient, oc_update, run_simp, grayness,
 )
 
 
@@ -98,3 +98,53 @@ def test_optimization_reproducibility():
 
     assert np.array_equal(res1.rho, res2.rho)
     assert res1.history["compliance"] == res2.history["compliance"]
+
+
+def test_oc_update_enforces_filtered_physical_volume():
+    """OC feasibility must use the filtered physical density when the
+    differentiated volume constraint is defined through that same filter."""
+    em = build_mesh(20, 10, L=2.0, H=1.0)
+    H, Hs = build_filter(em, r_min=0.15)
+    elem_area = elemental_area(em)
+    n = elem_area.size
+    Vf = 0.4
+    rho = np.full(n, Vf)
+
+    dv_phys = elem_area / elem_area.sum()
+    dv = filter_sensitivity(dv_phys, H, Hs)
+    dc = -(dv / dv.mean()) ** 4
+    rho_new = oc_update(rho, dc, dv, Vf, elem_area, H=H, Hs=Hs)
+
+    raw_vf = float(np.sum(rho_new * elem_area) / elem_area.sum())
+    physical_vf = float(np.sum(apply_filter(rho_new, H, Hs) * elem_area) / elem_area.sum())
+
+    assert abs(physical_vf - Vf) < 1e-5
+    assert abs(raw_vf - physical_vf) > 1e-6
+
+
+def test_run_simp_final_design_satisfies_filtered_physical_volume():
+    """End-to-end regression for the audit finding: the design returned by
+    `run_simp` must satisfy the volume constraint on the FILTERED physical
+    density rho_phys = H rho / Hs (the density that defines the state,
+    objective and differentiated constraint), not merely on the raw design
+    variable rho.
+
+    With the pre-fix OC feasibility check on raw rho, the 20x10 / r_min=0.15
+    smoke geometry drifts to a physical volume fraction about 1e-3 away from
+    Vf (row-normalised cone filter is not column-stochastic near
+    boundaries), so this test fails on the old behaviour. The tolerance
+    1e-4 is two orders of magnitude looser than the OC bisection tolerance
+    yet an order of magnitude tighter than the historical drift."""
+    em = build_mesh(20, 10, L=2.0, H=1.0)
+    params = SimpParams(E0=1.0, Emin=1e-9, nu=0.3, p=3.0, Vf=0.4, r_min=0.15, move=0.2)
+    point_loads = [((2.0, 0.5), (0.0, -1.0))]
+    res = run_simp(em, params, point_loads, max_iter=15, change_tol=1e-3)
+
+    elem_area = elemental_area(em)
+    total = elem_area.sum()
+    physical_vf = float(np.sum(res.rho_phys * elem_area) / total)
+    raw_vf = float(np.sum(res.rho * elem_area) / total)
+
+    assert abs(physical_vf - params.Vf) < 1e-4, (physical_vf, raw_vf)
+    # Every iterate after the first OC step is also feasible on rho_phys.
+    assert np.all(np.abs(np.array(res.history["volume_fraction"][1:]) - params.Vf) < 1e-4)
