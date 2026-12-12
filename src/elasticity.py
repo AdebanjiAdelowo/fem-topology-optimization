@@ -49,8 +49,8 @@ a(u,v) = integral sigma(u):epsilon(v) dx is exactly TWICE the strain
 energy density integrated over the domain when v = u -- a(u,u) = 2*U_strain,
 U_strain = (1/2) integral sigma(u):epsilon(u) dx being the physical elastic
 strain energy stored in the deformed body. This is discretised with
-continuous piecewise-linear (P1) VECTOR Lagrange elements (2 components per
-node), the standard, computationally efficient choice for SIMP topology
+continuous piecewise-bilinear (Q1) VECTOR Lagrange elements on
+quadrilaterals (2 components per node), the standard, computationally efficient choice for SIMP topology
 optimisation, where the elasticity problem is solved many times per
 optimisation run.
 """
@@ -70,7 +70,7 @@ from dolfinx.fem.petsc import assemble_matrix, assemble_vector, set_bc
 @dataclass
 class ElasticityMesh:
     mesh: object
-    V: object  # vector displacement space (P1)
+    V: object  # vector displacement space (Q1)
     V0: object  # scalar DG0 space (for density / elementwise fields)
     L: float
     H: float
