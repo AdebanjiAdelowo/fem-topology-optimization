@@ -63,10 +63,10 @@
     {
       "script": "mesh_study.py",
       "command": "python scripts/mesh_study.py --config configs/full.yaml",
-      "commit": "b9741f41c20c458b86da71f5eb6b501c1debf3ec",
+      "commit": "e1072c46bb087a989a02cb8f4f11eac968b414d8",
       "code_tree_clean": true,
-      "started": "2026-12-07T05:34:53+01:00",
-      "runtime_s": 71.61,
+      "started": "2026-12-12T18:39:12+01:00",
+      "runtime_s": 52.5,
       "exit_code": 0,
       "stderr_tail": ""
     }

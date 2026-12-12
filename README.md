@@ -27,7 +27,6 @@ An audit found a genuine implementation issue: the optimizer checked the volume 
 
 | | |
 |---|---|
-| **Current status** | **QUALIFIED** |
 | **Problem** | Minimum-compliance SIMP topology optimization with a filtered density field |
 | **Methods** | Linear-elasticity FEM, SIMP, density filter, adjoint/self-adjoint sensitivity and OC updates |
 | **Verified** | Forward FEM (manufactured solution); compliance sensitivity (Taylor remainder, observed order 2.000); filtered-volume constraint enforced in the OC update, with a regression test that fails on the uncorrected code (20 of 20 tests pass) |
@@ -296,32 +295,42 @@ $10^{-3}$ tolerance (dashed).*
 
 ## Mesh-resolution study
 
-The physical filter radius $r_{\min}$ is held fixed in *absolute length units* ($r_{\min}=3h$, $h=L/n_x$)
-across resolutions -- refining the mesh while holding $r_{\min}$ fixed in element-count units would
-silently change the physical minimum-feature length and confound the resolution effect with a filter
-effect (Sigmund & Petersson, 1998; Bourdin, 2001). $V_f=0.4$, $p=3$ (`scripts/mesh_study.py`):
+The filter radius is fixed in *element units* ($r_{\min}=3h$, $h=L/n_x$), so the physical filter length
+shrinks as the mesh is refined. The study therefore varies resolution and minimum length scale together;
+it is not a fixed-length-scale mesh-independence test, which would hold $r_{\min}$ constant in absolute
+units (Sigmund & Petersson, 1998; Bourdin, 2001). $V_f=0.4$, $p=3$ (`scripts/mesh_study.py`):
 
 | $n_x\times n_y$ | $h$ | $r_{\min}$ | elements | iterations | time (s) | compliance | grayness |
 |---|---|---|---|---|---|---|---|
-| $30\times15$ | 0.0667 | 0.2000 | 450 | 150 | 3.0 | 173.8899 | 0.6344 |
-| $60\times30$ | 0.0333 | 0.1000 | 1800 | 150 | 5.6 | 110.1247 | 0.3818 |
-| $90\times45$ | 0.0222 | 0.0667 | 4050 | 150 | 8.6 | 94.4643 | 0.2601 |
+| $30\times15$ | 0.0667 | 0.2000 | 450 | 150 | 2.6 | 173.8899 | 0.6344 |
+| $60\times30$ | 0.0333 | 0.1000 | 1800 | 150 | 3.5 | 110.1247 | 0.3818 |
+| $90\times45$ | 0.0222 | 0.0667 | 4050 | 150 | 6.3 | 94.4643 | 0.2601 |
 
 **Honest mesh-dependence finding**: the $30\times15$ mesh is under-resolved relative to its own (large,
 $r_{\min}=0.2\approx H/5$) filter length and produces a qualitatively different, diffuse blob-like
 design (`figures/mesh_study_local.png`, top panel) rather than a resolved truss. The $60\times30$ and
 $90\times45$ meshes produce the *same qualitative* two-bay diagonal-truss topology, but compliance is
-still decreasing (110.12 -> 94.46, about 14%) and grayness still falling between them -- the design is
-**qualitatively mesh-independent but not quantitatively mesh-converged** at these resolutions. This is
-reported as a limitation, not glossed over: a rigorous mesh-convergence claim would require pushing to
-substantially finer meshes than were run here (see Limitations).
+still decreasing (110.12 -> 94.46, about 14%) and grayness still falling between them. The topology is
+qualitatively stable across these two meshes, but the compliance values are not mesh-converged, and part
+of the change comes from the smaller filter radius rather than from resolution (see Limitations).
 
 The same study with `configs/full.yaml` (200 iterations, `results/mesh_study_full.txt`) extends to
 $150\times75$: compliance 173.7374, 110.0457, 94.4189, 88.4212 and 85.3608 for $n_x=30,60,90,120,150$.
 The decrease between successive meshes shrinks from about 14% ($60\to90$) to 6% ($90\to120$) and 3.5%
-($120\to150$), and grayness falls from 0.2600 to 0.1616. With $r_{\min}=3h$ shrinking alongside $h$,
-this is consistent with progressive refinement of the design, but it is still not a demonstration of a
-mesh-converged optimum.
+($120\to150$), and grayness falls from 0.2600 ($n_x=90$) to 0.1616 ($n_x=150$).
+
+Saved runs that share the same absolute $r_{\min}$ on different meshes separate the two effects:
+
+| $r_{\min}$ | coarser mesh: compliance | finer mesh: compliance | difference |
+|---|---|---|---|
+| 0.08 | $60\times30$: 101.4801 | $120\times60$: 101.2102 | $-0.3\%$ |
+| 0.04 | $60\times30$: 84.5244 | $120\times60$: 85.5242 | $+1.2\%$ |
+| 0.04 | $120\times60$: 85.5242 | $150\times75$: 85.3608 | $-0.2\%$ |
+
+At fixed $r_{\min}$ the compliance changes by at most 1.2%, so most of the decrease in the mesh study
+is attributable to the shrinking filter radius. These pairs are limited evidence: the $60\times30$ runs
+use 150 iterations and the others 200, and none meets the design-change tolerance. They do not replace a
+dedicated fixed-$r_{\min}$ refinement study.
 
 ## Volume-fraction study
 
@@ -430,18 +439,18 @@ recognizable structural form).
 All studies above were run on a single core with a direct (MUMPS) LU solve per elasticity state solve
 (no warm-starting between SIMP iterations, no multigrid or matrix-free acceleration). On the
 $60\times30$ mesh (1800 elements, 3782 displacement DOFs), one iteration (state solve + sensitivity
-assembly + filter + OC update) takes $\approx0.033$ s; a 150-iteration run takes $\approx5$ s. On the
-finest mesh tested ($150\times75$, 11250 elements, timed separately, not part of the saved study
-outputs), one iteration takes $\approx0.25$ s. Runtime scales roughly linearly with element count over
-this range, consistent with the direct-solver cost being dominated by matrix assembly rather than the
-$O(n^{1.5})$-ish factorization cost at these small-to-moderate problem sizes.
+assembly + filter + OC update) takes $\approx0.022$ s, and on the finest mesh ($150\times75$, 11250
+elements) $\approx0.11$ s. Both are averages over the 200-iteration runs in
+`results/mesh_study_full.txt` (4.4 s and 21.0 s in total). Runtime grows slightly less than linearly with
+element count over this range: 6.25 times the elements take about 4.7 times as long. Timings are
+wall-clock on one machine and vary between runs.
 
 ## Limitations
 
-- **Mesh convergence is not established, only qualitative mesh-independence.** The mesh study above
-  shows the same qualitative topology at $60\times30$ and $90\times45$ but a still-decreasing
-  compliance (14% between the two); no resolution tested here is demonstrated to be asymptotically
-  mesh-converged.
+- **Mesh convergence is not established.** The mesh study uses $r_{\min}=3h$, so resolution and filter
+  length change together. The same qualitative topology appears from $60\times30$ to $150\times75$, but
+  compliance still falls by 3.5% between the two finest meshes. The fixed-$r_{\min}$ comparisons above
+  are encouraging but limited, and no dedicated fixed-length-scale refinement study was run.
 - **The design-change convergence criterion does not monotonically decrease** in the canonical
   benchmark (see the Convergence-criterion note above) -- a known OC-method limit-cycle behavior, not
   independently resolved by e.g. a Method-of-Moving-Asymptotes optimizer in this project.

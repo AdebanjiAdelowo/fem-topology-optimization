@@ -93,6 +93,12 @@ computation on the machine, after a first pass overlapped with other jobs. `c115
 `b9741f4` have identical `src/`, `scripts/*_study.py`, `run_topopt.py`, `postprocess_stress.py`,
 `verify_sensitivity.py` and `configs/`.
 
+Follow-up: the three `mesh_study.py` runs were repeated at `e1072c4`, on a clean tree, after its
+docstring and figure title were corrected (see section 5). Compliance, grayness and volume fractions are
+identical to every printed digit; only timings differ. The table above lists the original runs;
+`results/rerun_log_*.json` and `results/mesh_study_*.txt` now hold the repeats (smoke 3.02 s, local
+13.89 s, full 52.5 s).
+
 Not rerun: `scripts/verify_elasticity.py` and `examples/cantilever_baseline.py` (forward FEM only,
 untouched by the OC change; their outputs are unchanged historical results).
 
@@ -186,11 +192,12 @@ the design difference. Summary:
 - **No run meets the design-change convergence criterion** (`change_tol=1e-3`); all stop at `max_iter`
   with an OC limit cycle in a few elements. Compliance plateaus early, but formal convergence is not
   demonstrated. This is unchanged by the fix.
-- **No quantitative mesh convergence.** Compliance still decreases by about 14% from 60x30 to 90x45
-  (local) with `r_min = 3h`. Note: the README text says `r_min` is held fixed in absolute length across
-  resolutions, but `configs/*.yaml` and `scripts/mesh_study.py` set `r_min = r_min_per_h * h`, which
-  shrinks with `h`. This pre-existing wording inconsistency was not changed here and should be resolved
-  by the author.
+- **No quantitative mesh convergence.** Compliance falls by about 14% from 60x30 to 90x45 and by 3.5%
+  from 120x60 to 150x75, with `r_min = 3h`. The filter radius therefore shrinks with refinement, and the
+  study varies resolution and length scale together. (The README, script docstring and figure title
+  previously said `r_min` was fixed in absolute length; this has been corrected.) Saved runs sharing an
+  absolute `r_min` across meshes differ by only -0.3%, +1.2% and -0.2%, so most of the decrease is due to
+  the filter radius. A dedicated fixed-`r_min` refinement study has not been run.
 - Bisection tolerance and move limit are fixed, not studied; the final constraint error is bounded by
   the bisection tolerance rather than solved exactly.
 - No independent ground truth exists for the optimum of this non-convex problem; agreement with the
