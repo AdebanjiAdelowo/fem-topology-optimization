@@ -15,6 +15,10 @@ jobs:
       OPENBLAS_NUM_THREADS: '1'
       MKL_NUM_THREADS: '1'
       NUMEXPR_NUM_THREADS: '1'
+      # Some hosted runners expose a 'mana_0' RDMA device on which MPICH's UCX
+      # layer fails in MPI_Init ("MPIDI_UCX_init_worker Address not valid") and
+      # aborts with exit code 143. Single-process tests only need TCP/loopback.
+      UCX_TLS: tcp,self
     steps:
       - uses: actions/checkout@v4
       - uses: conda-incubator/setup-miniconda@v3
